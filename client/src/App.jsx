@@ -12,6 +12,7 @@ import Schedules from './pages/Schedules';
 import Knowledge from './pages/Knowledge';
 import Settings from './pages/Settings';
 import ChangePassword from './pages/ChangePassword';
+import Account from './pages/Account';
 import api from './services/api';
 
 function PrivateRoute({ children }) {
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/schedules" element={<PrivateRoute><Schedules /></PrivateRoute>} />
           <Route path="/knowledge" element={<PrivateRoute><Knowledge /></PrivateRoute>} />
           <Route path="/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
+          <Route path="/account" element={<PrivateRoute><Account /></PrivateRoute>} />
           <Route path="*" element={<DefaultRedirect />} />
         </Routes>
       </AuthProvider>

@@ -108,4 +108,39 @@ async function changePassword(req, res, next) {
   }
 }
 
-module.exports = { register, login, me, changePassword };
+async function updateProfile(req, res, next) {
+  try {
+    const { name, email, currentPassword } = req.body;
+    if (name === undefined && !email) {
+      return res.status(400).json({ error: '請提供要更新的欄位' });
+    }
+
+    const user = await db('users').where({ id: req.user.id }).first();
+    if (!user) return res.status(404).json({ error: '找不到使用者' });
+
+    // Email change requires password verification
+    if (email && email !== user.email) {
+      if (!currentPassword) {
+        return res.status(400).json({ error: '變更 Email 需要輸入目前密碼確認' });
+      }
+      const valid = await bcrypt.compare(currentPassword, user.password_hash);
+      if (!valid) return res.status(401).json({ error: '目前密碼不正確' });
+
+      const existing = await db('users').where({ email }).whereNot({ id: req.user.id }).first();
+      if (existing) return res.status(409).json({ error: '此 Email 已被使用' });
+    }
+
+    const updates = { updated_at: new Date() };
+    if (name !== undefined) updates.name = name;
+    if (email && email !== user.email) updates.email = email;
+
+    await db('users').where({ id: req.user.id }).update(updates);
+
+    const updated = await db('users').where({ id: req.user.id }).select('id', 'email', 'name').first();
+    res.json({ success: true, user: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { register, login, me, changePassword, updateProfile };

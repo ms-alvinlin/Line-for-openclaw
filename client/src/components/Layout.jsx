@@ -69,17 +69,28 @@ export default function Layout({ children }) {
         </nav>
 
         <div className="p-3 border-t border-gray-200 space-y-2">
-          <div className="flex items-center gap-2 px-3 py-2">
-            <div className="w-7 h-7 bg-gray-300 rounded-full flex items-center justify-center">
+          <NavLink
+            to="/account"
+            className={({ isActive }) =>
+              `flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
+                isActive ? 'bg-green-50 text-green-700 font-medium' : 'text-gray-600 hover:bg-gray-100'
+              }`
+            }
+          >
+            <div className="w-7 h-7 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
               <span className="text-xs">{user?.name?.[0] || user?.email?.[0] || 'A'}</span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{user?.name || user?.email}</p>
+              <p className="text-xs text-gray-400">帳號設定</p>
             </div>
-            <button onClick={handleLogout} className="text-xs text-red-500 hover:text-red-700">
+            <button
+              onClick={(e) => { e.preventDefault(); handleLogout(); }}
+              className="text-xs text-red-500 hover:text-red-700 flex-shrink-0"
+            >
               登出
             </button>
-          </div>
+          </NavLink>
           <p className="text-center text-xs text-gray-400">
             Website powered by{' '}
             <a href="https://greenbox.tw" target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-700 hover:underline">
