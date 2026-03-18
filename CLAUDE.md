@@ -107,7 +107,7 @@ LineOpenclawClaude/
 
 ## 功能清單
 
-### 已完成功能（31 項）
+### 已完成功能（36 項）
 - LINE Webhook 接收 + HMAC-SHA256 簽章驗證
 - 多 LLM 自動回覆（Gemini / OpenAI / Claude / 自訂端點）
 - RAG 知識庫（PDF 上傳 + Google File Search）
@@ -120,7 +120,7 @@ LineOpenclawClaude/
 - DB 優先設定模式（60 秒快取）
 - Cloudflare Tunnel 整合（固定子網域）
 - React SPA + Express 靜態檔案服務
-- 六步驟初始設定精靈
+- 六步驟初始設定精靈（含管理員帳號建立）
 - IP 速率限制（登入 / 註冊）
 - 每位 LINE 用戶 AI 回覆速率限制
 - 密碼管理（首次登入強制更改）
@@ -128,6 +128,10 @@ LineOpenclawClaude/
 - 全域 AI 開關
 - LINE 訊息配額查詢
 - Webhook 非同步處理（立即回 200，背景處理訊息）
+- RAG File Search Store 自動建立（填入名稱自動對應 resource name）
+- Webhook URL 可設定（`webhook_base_url`，不再寫死）
+- 訊息紀錄頁「清除對話記憶」（支援單一用戶或全部）
+- 帳號設定頁（修改 Email、名稱、密碼）
 
 ### 規劃中功能（4 項）
 - 管理員在 UI 中手動回覆用戶
@@ -337,6 +341,49 @@ cd ../client && npm run dev
 # 8. 瀏覽器開啟 http://localhost:5173/setup
 #    依照六步驟精靈完成初始設定
 ```
+
+### ⚠️ 重要：Onboarding 流程（初次部署必讀）
+
+Migration 只建立資料表，**不會預先建立管理員帳號**。初次部署必須透過 Setup 精靈完成初始化：
+
+```
+瀏覽器開啟 http://localhost:5173/setup
+```
+
+精靈共六步驟：
+
+| 步驟 | 內容 | 說明 |
+|------|------|------|
+| Step 1 | 環境檢查 | 確認資料庫連線、.env 必填項是否齊全 |
+| **Step 2** | **管理員帳號** | **填入自訂 Email 及密碼，系統建立首位管理員** |
+| Step 3 | LINE 串接 | 填入 Channel Secret + Access Token，即時測試連線 |
+| Step 4 | AI 模型 | 選擇 LLM 供應商，填入 API Key |
+| Step 5 | RAG 知識庫 | 填入 Google AI API Key 及知識庫 Store 名稱（選填）|
+| Step 6 | 完成 | 確認所有設定，進入管理後台 |
+
+> **注意**：Step 2 是唯一建立管理員的入口。若跳過精靈直接使用系統，將無法登入。
+> 若因特殊原因需要繞過精靈（如 CI/CD 自動化部署），可用以下指令手動建立管理員：
+>
+> ```bash
+> cd server && node -e "
+> const bcrypt = require('bcryptjs');
+> const knex = require('./src/config/db.js');
+> bcrypt.hash('your-password', 10).then(hash =>
+>   knex('users').insert({ email: 'your@email.com', password_hash: hash, name: 'Admin', requires_password_change: false, created_at: new Date(), updated_at: new Date() })
+>   .then(() => { console.log('Done'); knex.destroy(); })
+> );
+> "
+> ```
+
+### 帳號管理
+
+登入後可在側邊欄底部點擊帳號名稱進入 **「帳號設定」**（`/account`）：
+
+- **修改顯示名稱**：直接儲存，無需驗證
+- **修改 Email**：需輸入目前密碼確認身份，並確保 Email 唯一
+- **修改密碼**：需輸入目前密碼驗證
+
+> 首次登入後若 `requires_password_change = true`，系統會強制跳轉至 `/change-password` 修改密碼後才能進入後台。
 
 ### 生產部署
 
